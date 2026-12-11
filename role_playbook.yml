@@ -1,0 +1,6 @@
+---
+- hosts: server
+  become: yes
+  roles:
+    - first_role
+    - second_role

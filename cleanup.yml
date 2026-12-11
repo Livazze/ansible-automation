@@ -1,0 +1,61 @@
+---
+- hosts: server
+  become: yes
+
+  tasks:
+   - name: stop docker container
+     command: docker-compose down -v --remove-orphans
+     args:
+      chdir: /var/www/api
+     ignore_errors: true
+
+   - name: remove all container
+     command: docker container prune -f
+     ignore_errors: true
+
+   - name: remove all image
+     command: docker image prune -a -f
+     ignore_errors: true
+
+   - name: remove all volume
+     command: docker volume prune -f
+     ignore_errors: true
+
+   - name: remove directory
+     file:
+      path: /var/www/app
+      state: absent
+     ignore_errors: true
+
+   - name: docker service stop and disable
+     systemd:
+       name: docker
+       state: stopped
+       enabled: no
+     ignore_errors: true
+
+   - name: remove dockr package
+     apt:
+        name:
+          - docker.io
+          - docker-compose
+          - docker-compose-v2
+        state: absent
+        purge: yes
+        autoremove: yes
+     ignore_errors: true
+
+   - name: remove docker file
+     file:
+      path: /var/lib/docker
+      state: absent
+
+   - name: remove containerd file
+     file:
+      path: /var/lib/containerd
+      state: absent
+
+   - name: remove file
+     file:
+      path: /etc/docker
+      state: absent

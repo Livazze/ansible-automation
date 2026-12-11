@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: my_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: my
+      POSTGRES_PASSWORD: "312004"
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  go:
+    image: livazze/go-student-api  #ben docker file dosyasini kendim yazdim ve bu isimle kaydettim compose internette>
+    container_name: go_backend_app
+    restart: always
+    ports:
+      - "3000:3000"  #Go Fiber framework portu
+    environment:
+      DATABASE_URL: "postgres://my:312004@postgres:5432/mydb?sslmode=disable"
+    depends_on:
+      - postgres
+
+  frontend:
+    image: livazze/vue-project
+    container_name: vue_app_project
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - go
+
+volumes: #diske kalici olarak kaydetmek icin
+  pgdata:

@@ -1,0 +1,21 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for second_role
+    - name: update package
+      apt:
+        update_cache: yes
+
+    - name: postgre backup
+      copy:
+        src: /home/liva/my-pg-app/backup.sql
+        dest: /var/www/app/mydb_backup.dump
+
+    - name: postgre copy
+      command: docker cp /var/www/app/mydb_backup.dump my_postgres_db:/tmp/backup.sql
+      args:
+        chdir: /var/www/app
+
+    - name: db import
+      command: docker exec -i my_postgres_db psql -U my -d mydb -f /tmp/backup.sql
+      args:
+        chdir: /var/www/app

@@ -1,0 +1,59 @@
+---
+- hosts: server
+  become: yes
+
+  tasks:
+    - name: update package
+      apt:
+        update_cache: yes
+
+    - name: install docker
+      apt:
+        name:
+          - docker.io
+          - docker-compose
+        state: present
+
+    - name: start docker service
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+ #sunucu yeniden başlatıldıpında docker servisin otomatik olarak çalışmasını sağlar
+
+    - name: folder #dosya dizini oluşturma
+      file:
+        path: /var/www/api #oluşturulacak folder path
+        state: directory #bu yolun dizin olmasını sağlar mkdir ile yapmakla ayn
+
+    - name: docker-compose #bilgisayarımda yapılandırma dosyalrnı sunucuya kopyalamak için
+      copy:
+        src: ./docker-compose.yml
+        dest: /var/www/api/docker-compose.yml
+
+    - name: nginx.conf
+      copy:
+        src: ./nginx.conf
+        dest: /var/www/api/nginx.conf
+
+    - name: <docker Hub
+      command: docker-compose up -d
+      args:
+        chdir: /var/www/api #komut bu dizinde çalışıt
+
+    - name: postgre backup #yedeği sunucuma kopyaladım
+      copy:
+        src: /home/liva/my-pg-app/backup.sql
+        dest: /var/www/api/mydb_backup.dump
+
+    - name: postgre copy #yedek dosyamı konteynırın içine kopyaladım backup dumpı my_postgres_db konteynırının içindeki /tmp yoluna kopyalad
+      command: docker cp /var/www/api/mydb_backup.dump my_postgres_db:/tmp/backup.sql
+      args:
+        chdir: /var/www/api
+
+    - name: db import #çalışan yedeği db nin içine koymak için 
+      command: docker exec -i my_postgres_db psql -U my -d mydb -f /tmp/backup.sql
+      args:
+        chdir: /var/www/api
+
