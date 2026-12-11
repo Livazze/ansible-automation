@@ -1,0 +1,2 @@
+[server]
+your_server_ıp ansible_user=root
